@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Market Invoice">
+<meta name="theme-color" content="#004225">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Market Hours and Invoices</title>
+<style>
+  :root{
+    --paper:#F2EDE4;      /* PJMJ deeper cream, page */
+    --paper-2:#FAF7F0;    /* PJMJ paper, cards */
+    --board:#004225;      /* PJMJ racing green */
+    --board-2:#0C5334;    /* lighter green, icon buttons */
+    --ink:#2B2723;        /* PJMJ ink */
+    --ink-soft:#736D61;
+    --line:#E7DFCE;
+    --line-strong:#D6CBB2;
+    --squash:#D3AF37;      /* PJMJ gold, accent fills */
+    --squash-deep:#004225; /* racing green, accent text/amounts */
+    --chalk:#F6F1E6;       /* cream, text on green */
+    --good:#004225;
+    --shadow:0 1px 2px rgba(43,39,36,.08),0 8px 24px rgba(43,39,36,.06);
+    --radius:16px;
+    --safe-b:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    font-size:16px;line-height:1.4;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:calc(96px + var(--safe-b));
+  }
+  h1,h2,h3,.rounded{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;}
+  .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
+  input,textarea,select{font-family:inherit;font-size:16px;color:var(--ink);}
+  input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--board);outline-offset:2px;}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:40;
+    background:var(--board);
+    color:var(--chalk);
+    padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 14px;
+    display:flex;align-items:center;justify-content:space-between;
+    box-shadow:0 2px 0 rgba(0,0,0,.15);
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand .mark{
+    width:34px;height:34px;border-radius:9px;flex:0 0 auto;
+    background:var(--squash);color:var(--board);display:grid;place-items:center;
+    font-family:ui-rounded,system-ui,sans-serif;font-weight:800;font-size:19px;
+    box-shadow:inset 0 -2px 0 rgba(0,0,0,.18);
+  }
+  .brand h1{font-size:17px;margin:0;font-weight:700;letter-spacing:.2px;}
+  .brand small{display:block;color:#b9b0a2;font-size:11px;font-weight:500;letter-spacing:.3px;text-transform:uppercase;font-family:system-ui;}
+  .iconbtn{
+    background:var(--board-2);color:var(--chalk);
+    width:42px;height:42px;border-radius:11px;display:grid;place-items:center;
+    font-size:20px;transition:transform .1s ease,background .15s;
+  }
+  .iconbtn:active{transform:scale(.92);}
+
+  /* ---------- layout ---------- */
+  .wrap{max-width:960px;margin:0 auto;padding:18px 16px 8px;}
+  @media(min-width:900px){.wrap{padding:22px 24px 8px;}}
+  .card{
+    background:var(--paper-2);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);
+    margin-bottom:14px;overflow:hidden;
+  }
+  .card-h{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:12px 16px;border-bottom:1px solid var(--line);
+    font-family:ui-rounded,system-ui,sans-serif;font-weight:700;font-size:14px;
+    text-transform:uppercase;letter-spacing:.6px;color:var(--ink-soft);
+  }
+  .card-b{padding:14px 16px;}
+
+  /* ---------- week header ---------- */
+  .weekmeta{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(min-width:640px){.card-b .weekmeta{grid-template-columns:repeat(4,1fr);}}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--ink-soft);margin-bottom:5px;letter-spacing:.2px;}
+  .field input,.field textarea,.field select{
+    width:100%;padding:11px 12px;border:1px solid var(--line-strong);
+    border-radius:11px;background:#fff;min-height:48px;scroll-margin-top:84px;
+  }
+  .field input[type=date]{text-align:left;-webkit-appearance:none;appearance:none;}
+  .field textarea{resize:vertical;min-height:64px;line-height:1.35;}
+  .full{grid-column:1 / -1;}
+
+  /* ---------- day cards ---------- */
+  #days{display:grid;grid-template-columns:1fr;gap:12px;}
+  @media(min-width:900px){#days{grid-template-columns:1fr 1fr;gap:14px;}}
+  .day{
+    background:var(--paper-2);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);
+    overflow:hidden;transition:opacity .2s;
+  }
+  .day.off{opacity:.62;}
+  .day-top{
+    display:flex;align-items:center;gap:12px;
+    padding:12px 14px 10px;
+  }
+  .day-tag{
+    flex:0 0 auto;width:52px;height:52px;border-radius:12px;
+    background:var(--board);color:var(--chalk);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    line-height:1;box-shadow:inset 0 -3px 0 rgba(0,0,0,.22);
+  }
+  .day-tag .dow{font-family:ui-rounded,system-ui;font-weight:800;font-size:15px;letter-spacing:.5px;}
+  .day-tag .dnum{font-size:11px;color:#b9b0a2;margin-top:3px;font-variant-numeric:tabular-nums;}
+  .day-loc{flex:1 1 auto;min-width:0;}
+  .day-loc input{
+    width:100%;padding:9px 11px;border:1px solid var(--line-strong);
+    border-radius:10px;background:#fff;font-size:15px;
+  }
+  .day-loc .lbl{font-size:11px;color:var(--ink-soft);font-weight:600;margin:0 0 4px 2px;letter-spacing:.2px;}
+  .day-pay{flex:0 0 auto;text-align:right;min-width:62px;}
+  .day-pay .amt{font-family:ui-rounded,system-ui;font-weight:800;font-size:19px;color:var(--squash-deep);font-variant-numeric:tabular-nums;}
+  .day-pay .amt.zero{color:var(--line-strong);}
+
+  .day-hours{
+    display:flex;align-items:center;justify-content:center;gap:8px;
+    padding:6px 12px 14px;
+  }
+  .stepbtn{
+    min-width:52px;height:44px;border-radius:12px;
+    background:#fff;border:1px solid var(--line-strong);
+    font-family:ui-rounded,system-ui;font-weight:700;font-size:14px;color:var(--ink);
+    display:grid;place-items:center;transition:transform .08s,background .15s;
+  }
+  .stepbtn:active{transform:scale(.9);background:var(--paper);}
+  .stepbtn.wide{min-width:56px;}
+  .stepbtn.minus{color:var(--squash-deep);}
+  .hcount{
+    flex:1 1 auto;display:flex;flex-direction:column;align-items:center;gap:3px;
+    padding:0 4px;min-width:0;
+  }
+  .hcount .hinput{
+    width:100%;max-width:118px;text-align:center;
+    border:1px solid var(--line-strong);border-radius:11px;background:#fff;
+    padding:8px 6px;min-height:44px;
+    font-family:ui-rounded,system-ui;font-weight:800;font-size:22px;color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .hcount small{font-size:11px;font-weight:600;color:var(--ink-soft);letter-spacing:.4px;text-transform:uppercase;font-family:system-ui;}
+
+  /* ---------- till / total bar ---------- */
+  .till{
+    position:fixed;left:0;right:0;bottom:0;z-index:45;
+    background:var(--board);color:var(--chalk);
+    padding:12px 16px calc(12px + var(--safe-b));
+    display:flex;align-items:center;gap:14px;
+    box-shadow:0 -4px 20px rgba(43,39,36,.22);
+  }
+  .till .sum{flex:1 1 auto;line-height:1.15;}
+  .till .sum .h{font-size:12px;color:#b9b0a2;font-weight:600;letter-spacing:.4px;text-transform:uppercase;font-family:system-ui;}
+  .till .sum .v{font-family:ui-rounded,system-ui;font-weight:800;font-size:24px;font-variant-numeric:tabular-nums;}
+  .till .sum .v .hrs{font-size:14px;color:#cfc6b6;font-weight:600;margin-left:8px;}
+  .till .exp{
+    background:var(--squash);color:var(--board);font-family:ui-rounded,system-ui;font-weight:800;
+    font-size:16px;padding:13px 18px;border-radius:13px;flex:0 0 auto;
+    box-shadow:inset 0 -3px 0 rgba(0,0,0,.2);transition:transform .1s;
+  }
+  .till .exp:active{transform:scale(.95);}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:12px 16px;border-radius:12px;font-weight:700;font-size:15px;
+    font-family:ui-rounded,system-ui;transition:transform .1s,background .15s;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn.primary{background:var(--squash);color:var(--board);box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);}
+  .btn.ghost{background:#fff;border:1px solid var(--line-strong);color:var(--ink);}
+  .btn.dark{background:var(--board);color:var(--chalk);}
+  .btn.block{width:100%;}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;}
+  .btnrow .btn{flex:1 1 auto;}
+
+  /* ---------- drawer / sheets ---------- */
+  .overlay{
+    position:fixed;inset:0;z-index:60;background:rgba(30,27,24,.5);
+    display:none;align-items:flex-end;justify-content:center;
+    backdrop-filter:blur(2px);
+  }
+  .overlay.open{display:flex;}
+  .sheet{
+    width:100%;max-width:640px;max-height:92vh;overflow-y:auto;
+    background:var(--paper);border-radius:22px 22px 0 0;
+    padding:8px 16px calc(24px + var(--safe-b));
+    -webkit-overflow-scrolling:touch;
+    animation:rise .25s ease;
+  }
+  @keyframes rise{from{transform:translateY(24px);opacity:.4;}to{transform:none;opacity:1;}}
+  .grab{width:40px;height:5px;border-radius:3px;background:var(--line-strong);margin:8px auto 12px;}
+  .sheet h2{font-size:20px;margin:2px 4px 14px;}
+  .sheet h3{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--ink-soft);margin:20px 4px 8px;}
+  .sheet .field{margin-bottom:12px;}
+
+  .savedlist{list-style:none;margin:0;padding:0;}
+  .savedlist li{
+    background:var(--paper-2);border:1px solid var(--line);border-radius:13px;
+    padding:12px 14px;margin-bottom:10px;
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  }
+  .savedlist .si{flex:1 1 160px;min-width:0;}
+  .savedlist .si b{font-family:ui-rounded,system-ui;font-size:15px;}
+  .savedlist .si span{display:block;font-size:12px;color:var(--ink-soft);margin-top:2px;}
+  .savedlist .amt{font-family:ui-rounded,system-ui;font-weight:800;color:var(--squash-deep);font-variant-numeric:tabular-nums;}
+  .sactions{display:flex;gap:8px;margin-left:auto;flex:0 0 auto;}
+  .mini{font-size:13px;padding:9px 12px;border-radius:9px;min-height:0;}
+  .btn.danger{background:#fff;border:1px solid #E0B4AB;color:#B23A2E;}
+  .empty{text-align:center;color:var(--ink-soft);padding:26px 10px;font-size:14px;}
+
+  #editBanner{
+    display:none;align-items:center;gap:10px;
+    background:#FBF3D8;border:1px solid var(--squash);border-radius:12px;
+    padding:11px 14px;margin:0 0 12px;
+    font-size:13.5px;font-weight:600;color:var(--board);
+  }
+  #editBanner::before{content:"✎";font-size:16px;}
+
+  .hint{font-size:12.5px;color:var(--ink-soft);line-height:1.5;background:#fff;border:1px dashed var(--line-strong);border-radius:12px;padding:12px 14px;margin:4px 4px 0;}
+  .toast{
+    position:fixed;left:50%;transform:translateX(-50%);bottom:calc(110px + var(--safe-b));z-index:80;
+    background:var(--board);color:var(--chalk);padding:11px 18px;border-radius:12px;
+    font-weight:600;font-size:14px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px);}
+
+  /* ---------- invoice sheet (screen preview + print) ---------- */
+  .invoice-preview{display:none;}
+  .invoice-sheet{
+    background:#fff;color:#2B2723;font-family:system-ui,-apple-system,sans-serif;
+    padding:34px 34px 30px;max-width:720px;margin:0 auto;
+    border:1px solid var(--line);border-top:4px solid #D3AF37;border-radius:8px;
+  }
+  .inv-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;border-bottom:2px solid #004225;padding-bottom:18px;margin-bottom:20px;}
+  .inv-from h2{font-family:ui-rounded,system-ui;font-size:22px;margin:0 0 6px;letter-spacing:.2px;}
+  .inv-from .addr{font-size:13px;color:#555;line-height:1.5;white-space:pre-line;}
+  .inv-label{text-align:right;}
+  .inv-label .big{font-family:ui-rounded,system-ui;font-size:26px;font-weight:800;letter-spacing:2px;color:#004225;}
+  .inv-label .meta{font-size:13px;color:#555;margin-top:8px;line-height:1.6;font-variant-numeric:tabular-nums;}
+  .inv-parties{display:flex;gap:40px;margin-bottom:22px;flex-wrap:wrap;}
+  .inv-parties .blk{flex:1 1 200px;}
+  .inv-parties h4{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888;margin:0 0 6px;}
+  .inv-parties .addr{font-size:13px;line-height:1.5;white-space:pre-line;color:#333;}
+  table.inv{width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13.5px;}
+  table.inv th{
+    text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#888;
+    border-bottom:1.5px solid #ddd;padding:0 8px 8px;
+  }
+  table.inv th.r,table.inv td.r{text-align:right;}
+  table.inv td{padding:10px 8px;border-bottom:1px solid #eee;vertical-align:top;font-variant-numeric:tabular-nums;}
+  table.inv td .d{color:#999;font-size:12px;}
+  .inv-totals{display:flex;justify-content:flex-end;margin-bottom:26px;}
+  .inv-totals table{font-size:14px;min-width:240px;}
+  .inv-totals td{padding:5px 8px;font-variant-numeric:tabular-nums;}
+  .inv-totals td.r{text-align:right;}
+  .inv-totals tr.grand td{font-family:ui-rounded,system-ui;font-weight:800;font-size:19px;color:#004225;border-top:2px solid #004225;padding-top:10px;}
+  .inv-pay{border-top:1px solid #ddd;padding-top:16px;display:flex;justify-content:space-between;gap:30px;flex-wrap:wrap;}
+  .inv-pay .blk h4{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888;margin:0 0 6px;}
+  .inv-pay .blk .v{font-size:13.5px;line-height:1.7;font-variant-numeric:tabular-nums;}
+  .inv-note{margin-top:20px;font-size:12px;color:#999;text-align:center;}
+
+  .preview-actions{position:sticky;bottom:0;background:var(--paper);padding:14px 0 0;}
+
+  /* ---------- print ---------- */
+  @media print{
+    body{background:#fff;padding:0;}
+    .invoice-sheet,.invoice-sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .topbar,.till,.wrap,.toast,.overlay:not(.printing),.grab,.sheet h2,.preview-actions{display:none !important;}
+    .overlay.printing{position:static;display:block;background:#fff;backdrop-filter:none;}
+    .overlay.printing .sheet{max-height:none;border-radius:0;padding:0;background:#fff;overflow:visible;animation:none;}
+    .invoice-sheet{border:none;border-top:4px solid #D3AF37;border-radius:0;max-width:100%;padding:8mm 6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    @page{margin:12mm;size:A4;}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="mark">M</div>
+    <div>
+      <h1>Market Invoice</h1>
+      <small>Weekly hours</small>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="iconbtn" id="btnSaved" title="Saved weeks" aria-label="Saved weeks">🗂️</button>
+    <button class="iconbtn" id="btnSettings" title="Details" aria-label="Your details">⚙️</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- Week meta -->
+  <div class="card">
+    <div class="card-h">This week</div>
+    <div class="card-b">
+      <div class="weekmeta">
+        <div class="field">
+          <label for="weekBeg">Week beginning</label>
+          <input type="date" id="weekBeg">
+        </div>
+        <div class="field">
+          <label for="invNo">Invoice number</label>
+          <input type="text" id="invNo" inputmode="text" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="invDate">Invoice date</label>
+          <input type="date" id="invDate">
+        </div>
+        <div class="field">
+          <label for="rate">Hourly rate (£)</label>
+          <input type="number" id="rate" inputmode="decimal" step="0.50" min="0">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editing an existing saved week -->
+  <div id="editBanner"><span class="t">Editing saved week</span></div>
+
+  <!-- Days render here -->
+  <div id="days"></div>
+
+  <div class="btnrow" id="actionBar" style="margin:2px 0 6px;"></div>
+
+  <p class="hint">Days with 0 hours are left off the invoice. Everything saves on this iPad automatically. The PDF you export to OneDrive is the copy to send to your boss.</p>
+</div>
+
+<!-- Till total bar -->
+<div class="till">
+  <div class="sum">
+    <div class="h">Week total</div>
+    <div class="v num">£<span id="tillPay">0.00</span><span class="hrs num" id="tillHrs">0h</span></div>
+  </div>
+  <button class="exp" id="btnExport">Preview &amp; export</button>
+</div>
+
+<!-- Settings sheet -->
+<div class="overlay" id="settingsOverlay">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2>Your details</h2>
+    <p class="hint" style="margin-bottom:14px;">Filled in once, reused on every invoice. Only you see this, it lives on this iPad.</p>
+
+    <h3>You (billed from)</h3>
+    <div class="field"><label>Your name / business name</label><input type="text" id="sYourName" autocomplete="name"></div>
+    <div class="field"><label>Your address (home)</label><textarea id="sYourAddr" placeholder="One line per line"></textarea></div>
+
+    <h3>Your boss (billed to)</h3>
+    <div class="field"><label>Name / company</label><input type="text" id="sEmpName"></div>
+    <div class="field"><label>Work address</label><textarea id="sEmpAddr" placeholder="One line per line"></textarea></div>
+
+    <h3>Bank details</h3>
+    <div class="field"><label>Account name</label><input type="text" id="sAccName"></div>
+    <div class="weekmeta">
+      <div class="field"><label>Sort code</label><input type="text" id="sSort" inputmode="numeric" placeholder="00-00-00"></div>
+      <div class="field"><label>Account number</label><input type="text" id="sAcc" inputmode="numeric" placeholder="00000000"></div>
+    </div>
+
+    <h3>Defaults</h3>
+    <div class="weekmeta">
+      <div class="field"><label>Default hourly rate (£)</label><input type="number" id="sRate" inputmode="decimal" step="0.50" min="0"></div>
+      <div class="field"><label>Invoice prefix</label><input type="text" id="sPrefix" placeholder="INV-"></div>
+      <div class="field full"><label>Usual location</label><input type="text" id="sLoc" placeholder="e.g. Brighton Farmers Market"></div>
+    </div>
+
+    <div class="btnrow" style="margin-top:18px;">
+      <button class="btn ghost" data-close>Close</button>
+      <button class="btn primary" id="btnSaveSettings">Save details</button>
+    </div>
+  </div>
+</div>
+
+<!-- Saved weeks sheet -->
+<div class="overlay" id="savedOverlay">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2>Saved weeks</h2>
+    <ul class="savedlist" id="savedList"></ul>
+    <div class="btnrow"><button class="btn ghost block" data-close>Close</button></div>
+  </div>
+</div>
+
+<!-- Invoice preview / export sheet -->
+<div class="overlay" id="invOverlay">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="preview-actions" style="position:static;padding-bottom:12px;">
+      <div class="btnrow">
+        <button class="btn ghost" data-close>Back</button>
+        <button class="btn primary" id="btnPrint">Export PDF</button>
+      </div>
+      <p class="hint" style="margin-top:10px;">Tap Export PDF, then in the share sheet choose <b>Save to Files</b> and pick your OneDrive folder. From there you can send it to your boss.</p>
+    </div>
+    <div id="invMount"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ---------------- storage ---------------- */
+var K_PROFILE="mkt_profile_v1", K_CURRENT="mkt_current_v1", K_WEEKS="mkt_weeks_v1";
+function load(k,f){try{var v=localStorage.getItem(k);return v?JSON.parse(v):f;}catch(e){return f;}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){toast("Could not save. Check iPad storage.");}}
+
+var DOW=["Mon","Tue","Wed","Thu","Fri","Sat","Sun"];
+var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+function fmtMoney(n){return (Math.round(n*100)/100).toFixed(2);}
+function fmtHM(min){var h=Math.floor(min/60),m=min%60;return (h?h+"h":"")+(m?(h?" ":"")+m+"m":(h?"":"0h"));}
+function isoToday(){var d=new Date();return d.toISOString().slice(0,10);}
+function mondayOf(d){var x=new Date(d);var day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);return x.toISOString().slice(0,10);}
+function addDays(iso,n){var d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
+function prettyDate(iso){if(!iso)return"";var d=new Date(iso+"T00:00:00");return d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear();}
+function dayNum(iso){var d=new Date(iso+"T00:00:00");return d.getDate();}
+
+/* ---------------- profile ---------------- */
+var profile=load(K_PROFILE,{
+  yourName:"",yourAddr:"",empName:"",empAddr:"",
+  accName:"",sort:"",acc:"",rate:15,prefix:"INV-",loc:"",nextNo:1
+});
+
+/* ---------------- current week ---------------- */
+function freshWeek(){
+  var wb=mondayOf(isoToday());
+  var days=[];
+  for(var i=0;i<7;i++){days.push({loc:profile.loc||"",min:0,note:""});}
+  return {
+    weekBeg:wb,
+    invNo:(profile.prefix||"INV-")+String(profile.nextNo||1).padStart(4,"0"),
+    invDate:isoToday(),
+    rate:Number(profile.rate)||15,
+    days:days
+  };
+}
+var wk=load(K_CURRENT,null)||freshWeek();
+// ensure 7 days exist
+if(!wk.days||wk.days.length!==7){var t=freshWeek();t.weekBeg=wk.weekBeg||t.weekBeg;wk=Object.assign(t,{invNo:wk.invNo||t.invNo});}
+
+/* ---------------- element refs ---------------- */
+var $=function(id){return document.getElementById(id);};
+var elDays=$("days");
+
+/* ---------------- render week meta ---------------- */
+function paintMeta(){
+  $("weekBeg").value=wk.weekBeg;
+  $("invNo").value=wk.invNo;
+  $("invDate").value=wk.invDate;
+  $("rate").value=wk.rate;
+}
+function readMeta(){
+  wk.weekBeg=$("weekBeg").value||mondayOf(isoToday());
+  wk.invNo=$("invNo").value.trim();
+  wk.invDate=$("invDate").value||isoToday();
+  wk.rate=Number($("rate").value)||0;
+}
+
+/* ---------------- hours helpers ---------------- */
+function minToHoursStr(min){var h=min/60;return h===Math.floor(h)?String(h):String(Math.round(h*100)/100);}
+function parseHoursToMin(str){
+  var v=parseFloat(String(str).replace(",","."));
+  if(isNaN(v)||v<0)v=0;
+  if(v>16)v=16;
+  return Math.round((Math.round(v*60))/15)*15; // snap to 15-min grid
+}
+function updateCard(card,i){
+  var d=wk.days[i];
+  var pay=(d.min/60)*wk.rate;
+  card.classList.toggle("off",d.min===0);
+  var amt=card.querySelector(".day-pay .amt");
+  amt.textContent="£"+fmtMoney(pay);
+  amt.classList.toggle("zero",d.min===0);
+}
+
+/* ---------------- render days ---------------- */
+function paintDays(){
+  elDays.innerHTML="";
+  var listId="loclist";
+  for(var i=0;i<7;i++){
+    (function(i){
+      var d=wk.days[i];
+      var date=addDays(wk.weekBeg,i);
+      var pay=(d.min/60)*wk.rate;
+      var card=document.createElement("div");
+      card.className="day"+(d.min===0?" off":"");
+      card.innerHTML=
+        '<div class="day-top">'+
+          '<div class="day-tag"><span class="dow">'+DOW[i]+'</span><span class="dnum num">'+dayNum(date)+'</span></div>'+
+          '<div class="day-loc"><div class="lbl">Location</div>'+
+            '<input type="text" list="'+listId+'" placeholder="Market / location" value="'+escapeAttr(d.loc)+'"></div>'+
+          '<div class="day-pay"><div class="amt num'+(d.min===0?" zero":"")+'">£'+fmtMoney(pay)+'</div></div>'+
+        '</div>'+
+        '<div class="day-hours">'+
+          '<button class="stepbtn wide minus" data-step="-60" aria-label="minus one hour">−1h</button>'+
+          '<button class="stepbtn minus" data-step="-15" aria-label="minus 15 minutes">−15</button>'+
+          '<div class="hcount"><input class="hinput num" type="text" inputmode="decimal" enterkeyhint="done" value="'+minToHoursStr(d.min)+'" aria-label="hours worked '+DOW[i]+'"><small>hours</small></div>'+
+          '<button class="stepbtn" data-step="15" aria-label="plus 15 minutes">+15</button>'+
+          '<button class="stepbtn wide" data-step="60" aria-label="plus one hour">+1h</button>'+
+        '</div>';
+      // location input
+      var locInput=card.querySelector(".day-loc input");
+      locInput.addEventListener("input",function(){d.loc=locInput.value;persist();});
+      // hours text field (type a number directly)
+      var hIn=card.querySelector(".hinput");
+      hIn.addEventListener("focus",function(){setTimeout(function(){try{hIn.select();}catch(e){}},0);});
+      hIn.addEventListener("input",function(){
+        d.min=parseHoursToMin(hIn.value);
+        updateCard(card,i);paintTotals();persist();
+      });
+      hIn.addEventListener("blur",function(){hIn.value=minToHoursStr(d.min);});
+      // steppers
+      card.querySelectorAll(".stepbtn").forEach(function(b){
+        b.addEventListener("click",function(){
+          var s=parseInt(b.getAttribute("data-step"),10);
+          d.min=Math.max(0,Math.min(16*60,d.min+s));
+          hIn.value=minToHoursStr(d.min);
+          updateCard(card,i);paintTotals();persist();
+        });
+      });
+      elDays.appendChild(card);
+    })(i);
+  }
+  // datalist of known locations
+  var dl=document.getElementById("loclist");
+  if(!dl){dl=document.createElement("datalist");dl.id="loclist";document.body.appendChild(dl);}
+  var locs={};if(profile.loc)locs[profile.loc]=1;
+  wk.days.forEach(function(d){if(d.loc)locs[d.loc]=1;});
+  load(K_WEEKS,[]).forEach(function(w){w.days.forEach(function(d){if(d.loc)locs[d.loc]=1;});});
+  dl.innerHTML=Object.keys(locs).map(function(l){return '<option value="'+escapeAttr(l)+'">';}).join("");
+}
+function escapeAttr(s){return String(s||"").replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");}
+
+/* ---------------- totals ---------------- */
+function paintTotals(){
+  var min=0;wk.days.forEach(function(d){min+=d.min;});
+  var pay=(min/60)*wk.rate;
+  $("tillPay").textContent=fmtMoney(pay);
+  $("tillHrs").textContent=fmtHM(min)||"0h";
+}
+
+/* ---------------- persist ---------------- */
+var saveTimer=null;
+function persist(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){save(K_CURRENT,wk);},200);
+}
+
+/* ---------------- meta listeners ---------------- */
+["weekBeg","invNo","invDate","rate"].forEach(function(id){
+  $(id).addEventListener("input",function(){readMeta();paintDays();paintTotals();persist();});
+  $(id).addEventListener("change",function(){readMeta();paintDays();paintTotals();persist();});
+});
+
+/* ---------------- settings ---------------- */
+function openSettings(){
+  $("sYourName").value=profile.yourName;$("sYourAddr").value=profile.yourAddr;
+  $("sEmpName").value=profile.empName;$("sEmpAddr").value=profile.empAddr;
+  $("sAccName").value=profile.accName;$("sSort").value=profile.sort;$("sAcc").value=profile.acc;
+  $("sRate").value=profile.rate;$("sPrefix").value=profile.prefix;$("sLoc").value=profile.loc;
+  show("settingsOverlay");
+}
+$("btnSaveSettings").addEventListener("click",function(){
+  profile.yourName=$("sYourName").value.trim();
+  profile.yourAddr=$("sYourAddr").value.trim();
+  profile.empName=$("sEmpName").value.trim();
+  profile.empAddr=$("sEmpAddr").value.trim();
+  profile.accName=$("sAccName").value.trim();
+  profile.sort=$("sSort").value.trim();
+  profile.acc=$("sAcc").value.trim();
+  profile.rate=Number($("sRate").value)||15;
+  profile.prefix=$("sPrefix").value.trim()||"INV-";
+  profile.loc=$("sLoc").value.trim();
+  save(K_PROFILE,profile);
+  // apply rate to current week if untouched-ish
+  hide("settingsOverlay");toast("Details saved");
+  paintDays();
+});
+
+/* ---------------- save / edit / delete weeks ---------------- */
+var editingId=null;   // id of the saved week being edited, else null
+var preEditWk=null;   // in-progress week stashed while editing
+
+function saveWeekHandler(){
+  readMeta();
+  var min=0;wk.days.forEach(function(d){min+=d.min;});
+  if(min===0){toast("Add some hours first");return;}
+  var weeks=load(K_WEEKS,[]);
+  var pay=(min/60)*wk.rate;
+  weeks.unshift({
+    id:Date.now(),invNo:wk.invNo,weekBeg:wk.weekBeg,invDate:wk.invDate,
+    rate:wk.rate,days:JSON.parse(JSON.stringify(wk.days)),
+    totalMin:min,totalPay:pay,savedAt:isoToday()
+  });
+  save(K_WEEKS,weeks);
+  var m=(wk.invNo||"").match(/(\d+)(?!.*\d)/);
+  profile.nextNo=(m?parseInt(m[1],10):(profile.nextNo||1))+1;
+  save(K_PROFILE,profile);
+  var nextBeg=addDays(wk.weekBeg,7);
+  wk=freshWeek();wk.weekBeg=nextBeg;
+  save(K_CURRENT,wk);
+  paintMeta();paintDays();paintTotals();
+  toast("Week saved. Fresh week ready.");
+}
+
+function clearWeekHandler(){
+  if(!confirm("Reset all hours for this week to zero? Locations stay."))return;
+  wk.days.forEach(function(d){d.min=0;});
+  paintDays();paintTotals();persist();
+}
+
+function enterEdit(w){
+  if(editingId===null){preEditWk=wk;}          // stash the in-progress week once
+  wk=JSON.parse(JSON.stringify(w));            // work on a copy of the saved week
+  if(!wk.days||wk.days.length!==7){var t=freshWeek();t.weekBeg=wk.weekBeg;wk=Object.assign(t,{invNo:wk.invNo,invDate:wk.invDate,rate:wk.rate});}
+  editingId=w.id;
+  hide("savedOverlay");
+  paintMeta();paintDays();paintTotals();paintActionBar();
+  window.scrollTo(0,0);
+}
+
+function exitEdit(){
+  editingId=null;
+  wk=preEditWk||freshWeek();preEditWk=null;
+  save(K_CURRENT,wk);
+  paintMeta();paintDays();paintTotals();paintActionBar();
+}
+
+function cancelEdit(){exitEdit();toast("Edit cancelled");}
+
+function updateSavedWeek(){
+  readMeta();
+  var min=0;wk.days.forEach(function(d){min+=d.min;});
+  var pay=(min/60)*wk.rate;
+  var weeks=load(K_WEEKS,[]);
+  var idx=-1;for(var i=0;i<weeks.length;i++){if(weeks[i].id===editingId){idx=i;break;}}
+  if(idx<0){toast("Could not find that week");exitEdit();return;}
+  weeks[idx]={
+    id:editingId,invNo:wk.invNo,weekBeg:wk.weekBeg,invDate:wk.invDate,
+    rate:wk.rate,days:JSON.parse(JSON.stringify(wk.days)),
+    totalMin:min,totalPay:pay,savedAt:weeks[idx].savedAt||isoToday()
+  };
+  save(K_WEEKS,weeks);
+  exitEdit();
+  toast("Saved week updated");
+}
+
+function deleteSavedWeek(id,label){
+  if(!confirm("Delete "+(label||"this saved week")+"? This cannot be undone."))return;
+  var weeks=load(K_WEEKS,[]).filter(function(w){return w.id!==id;});
+  save(K_WEEKS,weeks);
+  if(editingId===id){exitEdit();}
+  openSaved();
+}
+
+/* ---------------- action bar (normal vs editing) ---------------- */
+function paintActionBar(){
+  var row=$("actionBar"),banner=$("editBanner");
+  if(editingId){
+    banner.style.display="flex";
+    banner.querySelector(".t").textContent="Editing "+(wk.invNo||"saved week")+". Changes update this saved week.";
+    row.innerHTML='<button class="btn ghost" id="btnCancelEdit">Cancel</button>'+
+                  '<button class="btn primary" id="btnUpdateWeek">Update saved week</button>';
+    $("btnCancelEdit").addEventListener("click",cancelEdit);
+    $("btnUpdateWeek").addEventListener("click",updateSavedWeek);
+  }else{
+    banner.style.display="none";
+    row.innerHTML='<button class="btn ghost" id="btnClearWeek">Reset hours</button>'+
+                  '<button class="btn dark" id="btnSaveWeek">Save &amp; start new week</button>';
+    $("btnClearWeek").addEventListener("click",clearWeekHandler);
+    $("btnSaveWeek").addEventListener("click",saveWeekHandler);
+  }
+}
+
+/* ---------------- saved weeks list ---------------- */
+function openSaved(){
+  var weeks=load(K_WEEKS,[]);
+  var ul=$("savedList");
+  if(!weeks.length){ul.innerHTML='<div class="empty">No saved weeks yet. When you finish a week, tap “Save &amp; start new week”.</div>';show("savedOverlay");return;}
+  ul.innerHTML="";
+  weeks.forEach(function(w){
+    var li=document.createElement("li");
+    li.innerHTML=
+      '<div class="si"><b>'+escapeAttr(w.invNo)+'</b>'+
+        '<span>Week of '+prettyDate(w.weekBeg)+' · '+fmtHM(w.totalMin)+'</span></div>'+
+      '<div class="amt num">£'+fmtMoney(w.totalPay)+'</div>'+
+      '<div class="sactions">'+
+        '<button class="btn ghost mini" data-open>Open</button>'+
+        '<button class="btn ghost mini" data-edit>Edit</button>'+
+        '<button class="btn danger mini" data-del>Delete</button>'+
+      '</div>';
+    li.querySelector("[data-open]").addEventListener("click",function(){hide("savedOverlay");openInvoice(w);});
+    li.querySelector("[data-edit]").addEventListener("click",function(){enterEdit(w);});
+    li.querySelector("[data-del]").addEventListener("click",function(){deleteSavedWeek(w.id,w.invNo);});
+    ul.appendChild(li);
+  });
+  show("savedOverlay");
+}
+
+/* ---------------- invoice build ---------------- */
+function buildInvoiceHTML(w){
+  var lines="",totalMin=0,totalPay=0;
+  w.days.forEach(function(d,i){
+    if(d.min<=0)return;
+    var date=addDays(w.weekBeg,i);
+    var hrs=d.min/60;var amt=hrs*w.rate;
+    totalMin+=d.min;totalPay+=amt;
+    lines+='<tr>'+
+      '<td>'+DOW[i]+' <span class="d">'+prettyDate(date)+'</span></td>'+
+      '<td>'+escapeAttr(d.loc||"Market")+(d.note?'<div class="d">'+escapeAttr(d.note)+'</div>':'')+'</td>'+
+      '<td class="r">'+fmtHM(d.min)+'</td>'+
+      '<td class="r">£'+fmtMoney(w.rate)+'</td>'+
+      '<td class="r">£'+fmtMoney(amt)+'</td>'+
+    '</tr>';
+  });
+  if(!lines)lines='<tr><td colspan="5" style="color:#aaa;padding:16px 8px;">No hours logged.</td></tr>';
+
+  var pay=
+    (profile.accName?'<div>'+escapeAttr(profile.accName)+'</div>':'')+
+    (profile.sort?'<div>Sort code '+escapeAttr(profile.sort)+'</div>':'')+
+    (profile.acc?'<div>Account '+escapeAttr(profile.acc)+'</div>':'');
+  if(!pay)pay='<div style="color:#aaa;">Add bank details in ⚙️</div>';
+
+  return ''+
+  '<div class="invoice-sheet">'+
+    '<div class="inv-top">'+
+      '<div class="inv-from"><h2>'+(escapeAttr(profile.yourName)||"Your name")+'</h2>'+
+        '<div class="addr">'+(escapeAttr(profile.yourAddr)||"Your address")+'</div></div>'+
+      '<div class="inv-label"><div class="big">INVOICE</div>'+
+        '<div class="meta">'+escapeAttr(w.invNo)+'<br>'+prettyDate(w.invDate)+'</div></div>'+
+    '</div>'+
+    '<div class="inv-parties">'+
+      '<div class="blk"><h4>Billed to</h4><div class="addr"><b>'+(escapeAttr(profile.empName)||"Your boss")+'</b>\n'+(escapeAttr(profile.empAddr)||"Work address")+'</div></div>'+
+      '<div class="blk"><h4>For</h4><div class="addr">Market work, week beginning '+prettyDate(w.weekBeg)+'</div></div>'+
+    '</div>'+
+    '<table class="inv"><thead><tr>'+
+      '<th>Day</th><th>Location</th><th class="r">Hours</th><th class="r">Rate</th><th class="r">Amount</th>'+
+    '</tr></thead><tbody>'+lines+'</tbody></table>'+
+    '<div class="inv-totals"><table>'+
+      '<tr><td>Total hours</td><td class="r">'+fmtHM(totalMin)+'</td></tr>'+
+      '<tr class="grand"><td>Total due</td><td class="r">£'+fmtMoney(totalPay)+'</td></tr>'+
+    '</table></div>'+
+    '<div class="inv-pay">'+
+      '<div class="blk"><h4>Payment</h4><div class="v">'+pay+'</div></div>'+
+      '<div class="blk"><h4>Rate</h4><div class="v">£'+fmtMoney(w.rate)+' per hour</div></div>'+
+    '</div>'+
+  '</div>';
+}
+
+var currentInvoiceWeek=null;
+function openInvoice(w){
+  readMeta();
+  currentInvoiceWeek=w||wk;
+  $("invMount").innerHTML=buildInvoiceHTML(currentInvoiceWeek);
+  show("invOverlay");
+}
+$("btnExport").addEventListener("click",function(){
+  var min=0;wk.days.forEach(function(d){min+=d.min;});
+  if(min===0){toast("Add some hours first");return;}
+  openInvoice(wk);
+});
+
+$("btnPrint").addEventListener("click",function(){
+  var w=currentInvoiceWeek||wk;
+  var prevTitle=document.title;
+  document.title="Invoice "+(w.invNo||"")+" week of "+prettyDate(w.weekBeg);
+  var ov=$("invOverlay");ov.classList.add("printing");
+  setTimeout(function(){
+    window.print();
+    setTimeout(function(){ov.classList.remove("printing");document.title=prevTitle;},400);
+  },80);
+});
+
+/* ---------------- overlays ---------------- */
+function show(id){$(id).classList.add("open");}
+function hide(id){$(id).classList.remove("open");}
+$("btnSettings").addEventListener("click",openSettings);
+$("btnSaved").addEventListener("click",openSaved);
+document.querySelectorAll("[data-close]").forEach(function(b){
+  b.addEventListener("click",function(){b.closest(".overlay").classList.remove("open");});
+});
+document.querySelectorAll(".overlay").forEach(function(o){
+  o.addEventListener("click",function(e){if(e.target===o)o.classList.remove("open");});
+});
+
+/* ---------------- toast ---------------- */
+var toastTimer=null;
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show");},2200);}
+
+/* ---------------- boot ---------------- */
+paintMeta();paintDays();paintTotals();paintActionBar();
+// first run nudge
+if(!profile.yourName && !load(K_WEEKS,[]).length){
+  setTimeout(function(){toast("Tap ⚙️ to add your details once");},600);
+}
+
+/* ---------------- offline support ---------------- */
+if("serviceWorker" in navigator){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("sw.js").catch(function(){});
+  });
+}
+
+</script>
+</body>
+</html>
