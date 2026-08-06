@@ -128,6 +128,7 @@
   .day-pay{flex:0 0 auto;text-align:right;min-width:62px;}
   .day-pay .amt{font-family:ui-rounded,system-ui;font-weight:800;font-size:19px;color:var(--squash-deep);font-variant-numeric:tabular-nums;}
   .day-pay .amt.zero{color:var(--line-strong);}
+  .day-pay .costsub{font-size:11px;font-weight:700;color:var(--ink-soft);margin-top:2px;}
 
   .day-hours{
     display:flex;align-items:center;justify-content:center;gap:8px;
@@ -155,6 +156,33 @@
   }
   .hcount small{font-size:11px;font-weight:600;color:var(--ink-soft);letter-spacing:.4px;text-transform:uppercase;font-family:system-ui;}
 
+  /* ---------- day sub-sections: costs & receipts ---------- */
+  .day-sub{border-top:1px solid var(--line);padding:10px 14px 12px;}
+  .sub-h{
+    display:flex;align-items:center;justify-content:space-between;
+    font-size:11px;font-weight:700;color:var(--ink-soft);text-transform:uppercase;
+    letter-spacing:.5px;margin-bottom:8px;
+  }
+  .sub-h .sub-total{font-variant-numeric:tabular-nums;color:var(--squash-deep);font-weight:800;}
+  .costs-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px;}
+  .cost-row{display:flex;gap:6px;align-items:center;}
+  .cost-row .cost-desc{flex:1 1 auto;min-width:0;padding:9px 10px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:14px;}
+  .cost-row .cost-amt{flex:0 0 84px;padding:9px 10px;border:1px solid var(--line-strong);border-radius:9px;background:#fff;font-size:14px;text-align:right;}
+  .cost-row .cost-del{
+    flex:0 0 auto;width:34px;height:34px;border-radius:9px;background:#fff;
+    border:1px solid var(--line-strong);color:#B23A2E;display:grid;place-items:center;font-size:14px;
+  }
+  .mini.addcost,.mini.addphoto{display:inline-flex;}
+  .img-list{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;}
+  .img-thumb{position:relative;width:64px;height:64px;border-radius:10px;overflow:hidden;border:1px solid var(--line-strong);background:#fff;}
+  .img-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
+  .img-thumb .img-del{
+    position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:6px;
+    background:rgba(30,27,24,.65);color:#fff;font-size:11px;display:grid;place-items:center;line-height:1;
+  }
+  label.mini.addphoto input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;}
+  label.mini.addphoto{position:relative;}
+
   /* ---------- till / total bar ---------- */
   .till{
     position:fixed;left:0;right:0;bottom:0;z-index:45;
@@ -167,6 +195,7 @@
   .till .sum .h{font-size:12px;color:#b9b0a2;font-weight:600;letter-spacing:.4px;text-transform:uppercase;font-family:system-ui;}
   .till .sum .v{font-family:ui-rounded,system-ui;font-weight:800;font-size:24px;font-variant-numeric:tabular-nums;}
   .till .sum .v .hrs{font-size:14px;color:#cfc6b6;font-weight:600;margin-left:8px;}
+  .till .sum .costsnote{font-size:11px;color:#cfc6b6;margin-top:2px;font-weight:600;}
   .till .exp{
     background:var(--squash);color:var(--board);font-family:ui-rounded,system-ui;font-weight:800;
     font-size:16px;padding:13px 18px;border-radius:13px;flex:0 0 auto;
@@ -273,6 +302,12 @@
   .inv-pay .blk h4{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888;margin:0 0 6px;}
   .inv-pay .blk .v{font-size:13.5px;line-height:1.7;font-variant-numeric:tabular-nums;}
   .inv-note{margin-top:20px;font-size:12px;color:#999;text-align:center;}
+  .inv-receipts{margin-top:20px;}
+  .inv-receipts h3{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888;margin:0 0 14px;}
+  .receipt-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;}
+  .receipt-grid figure{margin:0;border:1px solid #eee;border-radius:6px;overflow:hidden;background:#fafafa;}
+  .receipt-grid img{width:100%;height:220px;object-fit:contain;display:block;background:#fff;}
+  .receipt-grid figcaption{font-size:11px;color:#888;padding:6px 8px;border-top:1px solid #eee;}
 
   .preview-actions{position:sticky;bottom:0;background:var(--paper);padding:14px 0 0;}
 
@@ -284,6 +319,7 @@
     .overlay.printing{position:static;display:block;background:#fff;backdrop-filter:none;}
     .overlay.printing .sheet{max-height:none;border-radius:0;padding:0;background:#fff;overflow:visible;animation:none;}
     .invoice-sheet{border:none;border-top:4px solid #D3AF37;border-radius:0;max-width:100%;padding:8mm 6mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .inv-receipts{page-break-before:always;border-top:none;}
     @page{margin:12mm;size:A4;}
   }
 </style>
@@ -339,7 +375,7 @@
 
   <div class="btnrow" id="actionBar" style="margin:2px 0 6px;"></div>
 
-  <p class="hint">Days with 0 hours are left off the invoice. Everything saves on this iPad automatically. The PDF you export to OneDrive is the copy to send to your boss.</p>
+  <p class="hint">Days with 0 hours are left off the invoice. Add parking or other costs and snap a photo of the receipt under each day — costs are totalled for the week and receipts are added as extra pages at the end of the invoice. Everything saves on this iPad automatically. The PDF you export to OneDrive is the copy to send to your boss.</p>
 </div>
 
 <!-- Till total bar -->
@@ -347,6 +383,7 @@
   <div class="sum">
     <div class="h">Week total</div>
     <div class="v num">£<span id="tillPay">0.00</span><span class="hrs num" id="tillHrs">0h</span></div>
+    <div class="costsnote num" id="tillCosts" style="display:none;"></div>
   </div>
   <button class="exp" id="btnExport">Preview &amp; export</button>
 </div>
@@ -442,7 +479,7 @@ var profile=load(K_PROFILE,{
 function freshWeek(){
   var wb=mondayOf(isoToday());
   var days=[];
-  for(var i=0;i<7;i++){days.push({loc:profile.loc||"",min:0,note:""});}
+  for(var i=0;i<7;i++){days.push({loc:profile.loc||"",min:0,note:"",costs:[],images:[]});}
   return {
     weekBeg:wb,
     invNo:(profile.prefix||"INV-")+String(profile.nextNo||1).padStart(4,"0"),
@@ -451,9 +488,12 @@ function freshWeek(){
     days:days
   };
 }
+function normalizeDay(d){d.costs=d.costs||[];d.images=d.images||[];return d;}
+function normalizeWeek(w){w.days.forEach(normalizeDay);return w;}
 var wk=load(K_CURRENT,null)||freshWeek();
 // ensure 7 days exist
 if(!wk.days||wk.days.length!==7){var t=freshWeek();t.weekBeg=wk.weekBeg||t.weekBeg;wk=Object.assign(t,{invNo:wk.invNo||t.invNo});}
+normalizeWeek(wk);
 
 /* ---------------- element refs ---------------- */
 var $=function(id){return document.getElementById(id);};
@@ -481,13 +521,45 @@ function parseHoursToMin(str){
   if(v>16)v=16;
   return Math.round((Math.round(v*60))/15)*15; // snap to 15-min grid
 }
+function dayCostsTotal(d){var t=0;(d.costs||[]).forEach(function(c){t+=Number(c.amt)||0;});return t;}
+function weekCostsTotal(){var t=0;wk.days.forEach(function(d){t+=dayCostsTotal(d);});return t;}
+function parseAmt(str){var v=parseFloat(String(str).replace(",","."));return isNaN(v)||v<0?0:v;}
+
 function updateCard(card,i){
   var d=wk.days[i];
   var pay=(d.min/60)*wk.rate;
-  card.classList.toggle("off",d.min===0);
+  card.classList.toggle("off",d.min===0 && dayCostsTotal(d)===0);
   var amt=card.querySelector(".day-pay .amt");
   amt.textContent="£"+fmtMoney(pay);
   amt.classList.toggle("zero",d.min===0);
+  var sub=card.querySelector(".day-pay .costsub");
+  var ct=dayCostsTotal(d);
+  if(sub){
+    if(ct>0){sub.style.display="block";sub.textContent="+£"+fmtMoney(ct);}
+    else{sub.style.display="none";}
+  }
+}
+
+/* ---------------- image compression ---------------- */
+function fileToCompressedDataUrl(file,cb){
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      var maxW=1100;
+      var scale=Math.min(1,maxW/img.width);
+      var w=Math.max(1,Math.round(img.width*scale)),h=Math.max(1,Math.round(img.height*scale));
+      var canvas=document.createElement("canvas");
+      canvas.width=w;canvas.height=h;
+      var ctx=canvas.getContext("2d");
+      ctx.drawImage(img,0,0,w,h);
+      cb(canvas.toDataURL("image/jpeg",0.72));
+    };
+    img.onerror=function(){cb(null);};
+    img.src=e.target.result;
+  };
+  reader.onerror=function(){cb(null);};
+  reader.readAsDataURL(file);
 }
 
 /* ---------------- render days ---------------- */
@@ -500,13 +572,15 @@ function paintDays(){
       var date=addDays(wk.weekBeg,i);
       var pay=(d.min/60)*wk.rate;
       var card=document.createElement("div");
-      card.className="day"+(d.min===0?" off":"");
+      card.className="day"+(d.min===0 && dayCostsTotal(d)===0?" off":"");
+      var costsTot=dayCostsTotal(d);
       card.innerHTML=
         '<div class="day-top">'+
           '<div class="day-tag"><span class="dow">'+DOW[i]+'</span><span class="dnum num">'+dayNum(date)+'</span></div>'+
           '<div class="day-loc"><div class="lbl">Location</div>'+
             '<input type="text" list="'+listId+'" placeholder="Market / location" value="'+escapeAttr(d.loc)+'"></div>'+
-          '<div class="day-pay"><div class="amt num'+(d.min===0?" zero":"")+'">£'+fmtMoney(pay)+'</div></div>'+
+          '<div class="day-pay"><div class="amt num'+(d.min===0?" zero":"")+'">£'+fmtMoney(pay)+'</div>'+
+            '<div class="costsub num" style="display:'+(costsTot>0?"block":"none")+';">+£'+fmtMoney(costsTot)+'</div></div>'+
         '</div>'+
         '<div class="day-hours">'+
           '<button class="stepbtn wide minus" data-step="-60" aria-label="minus one hour">−1h</button>'+
@@ -514,6 +588,16 @@ function paintDays(){
           '<div class="hcount"><input class="hinput num" type="text" inputmode="decimal" enterkeyhint="done" value="'+minToHoursStr(d.min)+'" aria-label="hours worked '+DOW[i]+'"><small>hours</small></div>'+
           '<button class="stepbtn" data-step="15" aria-label="plus 15 minutes">+15</button>'+
           '<button class="stepbtn wide" data-step="60" aria-label="plus one hour">+1h</button>'+
+        '</div>'+
+        '<div class="day-sub">'+
+          '<div class="sub-h"><span>Additional costs</span><span class="sub-total num"></span></div>'+
+          '<div class="costs-list"></div>'+
+          '<button type="button" class="btn ghost mini addcost">+ Add cost</button>'+
+        '</div>'+
+        '<div class="day-sub">'+
+          '<div class="sub-h"><span>Receipts / photos</span></div>'+
+          '<div class="img-list"></div>'+
+          '<label class="btn ghost mini addphoto">+ Add photo<input type="file" accept="image/*" multiple></label>'+
         '</div>';
       // location input
       var locInput=card.querySelector(".day-loc input");
@@ -535,6 +619,76 @@ function paintDays(){
           updateCard(card,i);paintTotals();persist();
         });
       });
+
+      /* --- additional costs --- */
+      var costsListEl=card.querySelector(".costs-list");
+      var subTotalEl=card.querySelector(".sub-h .sub-total");
+      function renderCosts(){
+        subTotalEl.textContent=dayCostsTotal(d)>0?"£"+fmtMoney(dayCostsTotal(d)):"";
+        costsListEl.innerHTML="";
+        d.costs.forEach(function(c,k){
+          var row=document.createElement("div");
+          row.className="cost-row";
+          row.innerHTML=
+            '<input type="text" class="cost-desc" placeholder="e.g. Parking" value="'+escapeAttr(c.desc)+'">'+
+            '<input type="text" inputmode="decimal" class="cost-amt num" placeholder="0.00" value="'+(c.amt?fmtMoney(c.amt):"")+'">'+
+            '<button type="button" class="cost-del" aria-label="remove cost">✕</button>';
+          var descIn=row.querySelector(".cost-desc");
+          var amtIn=row.querySelector(".cost-amt");
+          descIn.addEventListener("input",function(){c.desc=descIn.value;persist();});
+          amtIn.addEventListener("input",function(){
+            c.amt=parseAmt(amtIn.value);
+            subTotalEl.textContent=dayCostsTotal(d)>0?"£"+fmtMoney(dayCostsTotal(d)):"";
+            updateCard(card,i);paintTotals();persist();
+          });
+          amtIn.addEventListener("blur",function(){amtIn.value=c.amt?fmtMoney(c.amt):"";});
+          row.querySelector(".cost-del").addEventListener("click",function(){
+            d.costs.splice(k,1);
+            renderCosts();updateCard(card,i);paintTotals();persist();
+          });
+          costsListEl.appendChild(row);
+        });
+      }
+      renderCosts();
+      card.querySelector(".addcost").addEventListener("click",function(){
+        d.costs.push({desc:"",amt:0});
+        renderCosts();
+        var last=costsListEl.querySelector(".cost-row:last-child .cost-desc");
+        if(last)last.focus();
+        persist();
+      });
+
+      /* --- receipt photos --- */
+      var imgListEl=card.querySelector(".img-list");
+      function renderImages(){
+        imgListEl.innerHTML="";
+        d.images.forEach(function(im,k){
+          var th=document.createElement("div");
+          th.className="img-thumb";
+          th.innerHTML='<img src="'+im.data+'" alt="receipt"><button type="button" class="img-del" aria-label="remove photo">✕</button>';
+          th.querySelector(".img-del").addEventListener("click",function(){
+            d.images.splice(k,1);
+            renderImages();persist();
+          });
+          imgListEl.appendChild(th);
+        });
+      }
+      renderImages();
+      var fileIn=card.querySelector(".addphoto input[type=file]");
+      fileIn.addEventListener("change",function(){
+        var files=Array.prototype.slice.call(fileIn.files||[]);
+        if(!files.length)return;
+        var remaining=files.length;
+        files.forEach(function(f){
+          fileToCompressedDataUrl(f,function(dataUrl){
+            if(dataUrl)d.images.push({data:dataUrl,name:f.name});
+            remaining--;
+            if(remaining===0){renderImages();persist();}
+          });
+        });
+        fileIn.value="";
+      });
+
       elDays.appendChild(card);
     })(i);
   }
@@ -551,9 +705,16 @@ function escapeAttr(s){return String(s||"").replace(/&/g,"&amp;").replace(/"/g,"
 /* ---------------- totals ---------------- */
 function paintTotals(){
   var min=0;wk.days.forEach(function(d){min+=d.min;});
+  var costs=weekCostsTotal();
   var pay=(min/60)*wk.rate;
-  $("tillPay").textContent=fmtMoney(pay);
+  var grand=pay+costs;
+  $("tillPay").textContent=fmtMoney(grand);
   $("tillHrs").textContent=fmtHM(min)||"0h";
+  var costsEl=$("tillCosts");
+  if(costsEl){
+    if(costs>0){costsEl.style.display="block";costsEl.textContent="incl. £"+fmtMoney(costs)+" additional costs";}
+    else{costsEl.style.display="none";}
+  }
 }
 
 /* ---------------- persist ---------------- */
@@ -601,13 +762,15 @@ var preEditWk=null;   // in-progress week stashed while editing
 function saveWeekHandler(){
   readMeta();
   var min=0;wk.days.forEach(function(d){min+=d.min;});
-  if(min===0){toast("Add some hours first");return;}
+  var costs=weekCostsTotal();
+  if(min===0 && costs===0){toast("Add some hours or costs first");return;}
   var weeks=load(K_WEEKS,[]);
   var pay=(min/60)*wk.rate;
+  var grand=pay+costs;
   weeks.unshift({
     id:Date.now(),invNo:wk.invNo,weekBeg:wk.weekBeg,invDate:wk.invDate,
     rate:wk.rate,days:JSON.parse(JSON.stringify(wk.days)),
-    totalMin:min,totalPay:pay,savedAt:isoToday()
+    totalMin:min,totalPay:pay,totalCosts:costs,totalGrand:grand,savedAt:isoToday()
   });
   save(K_WEEKS,weeks);
   var m=(wk.invNo||"").match(/(\d+)(?!.*\d)/);
@@ -630,6 +793,7 @@ function enterEdit(w){
   if(editingId===null){preEditWk=wk;}          // stash the in-progress week once
   wk=JSON.parse(JSON.stringify(w));            // work on a copy of the saved week
   if(!wk.days||wk.days.length!==7){var t=freshWeek();t.weekBeg=wk.weekBeg;wk=Object.assign(t,{invNo:wk.invNo,invDate:wk.invDate,rate:wk.rate});}
+  normalizeWeek(wk);
   editingId=w.id;
   hide("savedOverlay");
   paintMeta();paintDays();paintTotals();paintActionBar();
@@ -648,14 +812,16 @@ function cancelEdit(){exitEdit();toast("Edit cancelled");}
 function updateSavedWeek(){
   readMeta();
   var min=0;wk.days.forEach(function(d){min+=d.min;});
+  var costs=weekCostsTotal();
   var pay=(min/60)*wk.rate;
+  var grand=pay+costs;
   var weeks=load(K_WEEKS,[]);
   var idx=-1;for(var i=0;i<weeks.length;i++){if(weeks[i].id===editingId){idx=i;break;}}
   if(idx<0){toast("Could not find that week");exitEdit();return;}
   weeks[idx]={
     id:editingId,invNo:wk.invNo,weekBeg:wk.weekBeg,invDate:wk.invDate,
     rate:wk.rate,days:JSON.parse(JSON.stringify(wk.days)),
-    totalMin:min,totalPay:pay,savedAt:weeks[idx].savedAt||isoToday()
+    totalMin:min,totalPay:pay,totalCosts:costs,totalGrand:grand,savedAt:weeks[idx].savedAt||isoToday()
   };
   save(K_WEEKS,weeks);
   exitEdit();
@@ -697,10 +863,12 @@ function openSaved(){
   ul.innerHTML="";
   weeks.forEach(function(w){
     var li=document.createElement("li");
+    var grand=(w.totalGrand!=null)?w.totalGrand:w.totalPay;
+    var costsLabel=w.totalCosts>0?' · +£'+fmtMoney(w.totalCosts)+' costs':'';
     li.innerHTML=
       '<div class="si"><b>'+escapeAttr(w.invNo)+'</b>'+
-        '<span>Week of '+prettyDate(w.weekBeg)+' · '+fmtHM(w.totalMin)+'</span></div>'+
-      '<div class="amt num">£'+fmtMoney(w.totalPay)+'</div>'+
+        '<span>Week of '+prettyDate(w.weekBeg)+' · '+fmtHM(w.totalMin)+costsLabel+'</span></div>'+
+      '<div class="amt num">£'+fmtMoney(grand)+'</div>'+
       '<div class="sactions">'+
         '<button class="btn ghost mini" data-open>Open</button>'+
         '<button class="btn ghost mini" data-edit>Edit</button>'+
@@ -732,11 +900,46 @@ function buildInvoiceHTML(w){
   });
   if(!lines)lines='<tr><td colspan="5" style="color:#aaa;padding:16px 8px;">No hours logged.</td></tr>';
 
+  var costLines="",totalCosts=0;
+  var receiptImgs=[];
+  w.days.forEach(function(d,i){
+    var date=addDays(w.weekBeg,i);
+    (d.costs||[]).forEach(function(c){
+      var amt=Number(c.amt)||0;
+      if(amt<=0 && !c.desc)return;
+      totalCosts+=amt;
+      costLines+='<tr>'+
+        '<td>'+DOW[i]+' <span class="d">'+prettyDate(date)+'</span></td>'+
+        '<td>'+escapeAttr(c.desc||"Additional cost")+'</td>'+
+        '<td class="r">£'+fmtMoney(amt)+'</td>'+
+      '</tr>';
+    });
+    (d.images||[]).forEach(function(im){
+      receiptImgs.push({src:im.data,day:DOW[i],date:date});
+    });
+  });
+  var costsTable=costLines?
+    '<table class="inv"><thead><tr>'+
+      '<th>Day</th><th>Description</th><th class="r">Amount</th>'+
+    '</tr></thead><tbody>'+costLines+'</tbody></table>':'';
+
+  var grandTotal=totalPay+totalCosts;
+
   var pay=
     (profile.accName?'<div>'+escapeAttr(profile.accName)+'</div>':'')+
     (profile.sort?'<div>Sort code '+escapeAttr(profile.sort)+'</div>':'')+
     (profile.acc?'<div>Account '+escapeAttr(profile.acc)+'</div>':'');
   if(!pay)pay='<div style="color:#aaa;">Add bank details in ⚙️</div>';
+
+  var receiptsPage=receiptImgs.length?
+    '<div class="invoice-sheet inv-receipts">'+
+      '<h3>Receipts</h3>'+
+      '<div class="receipt-grid">'+
+        receiptImgs.map(function(r){
+          return '<figure><img src="'+r.src+'"><figcaption>'+r.day+' '+prettyDate(r.date)+'</figcaption></figure>';
+        }).join("")+
+      '</div>'+
+    '</div>':'';
 
   return ''+
   '<div class="invoice-sheet">'+
@@ -753,15 +956,18 @@ function buildInvoiceHTML(w){
     '<table class="inv"><thead><tr>'+
       '<th>Day</th><th>Location</th><th class="r">Hours</th><th class="r">Rate</th><th class="r">Amount</th>'+
     '</tr></thead><tbody>'+lines+'</tbody></table>'+
+    (costsTable?'<h4 style="font-size:11px;text-transform:uppercase;letter-spacing:1px;color:#888;margin:0 0 8px;">Additional costs</h4>'+costsTable:'')+
     '<div class="inv-totals"><table>'+
       '<tr><td>Total hours</td><td class="r">'+fmtHM(totalMin)+'</td></tr>'+
-      '<tr class="grand"><td>Total due</td><td class="r">£'+fmtMoney(totalPay)+'</td></tr>'+
+      '<tr><td>Labour</td><td class="r">£'+fmtMoney(totalPay)+'</td></tr>'+
+      (totalCosts>0?'<tr><td>Additional costs</td><td class="r">£'+fmtMoney(totalCosts)+'</td></tr>':'')+
+      '<tr class="grand"><td>Total due</td><td class="r">£'+fmtMoney(grandTotal)+'</td></tr>'+
     '</table></div>'+
     '<div class="inv-pay">'+
       '<div class="blk"><h4>Payment</h4><div class="v">'+pay+'</div></div>'+
       '<div class="blk"><h4>Rate</h4><div class="v">£'+fmtMoney(w.rate)+' per hour</div></div>'+
     '</div>'+
-  '</div>';
+  '</div>'+receiptsPage;
 }
 
 var currentInvoiceWeek=null;
@@ -773,7 +979,7 @@ function openInvoice(w){
 }
 $("btnExport").addEventListener("click",function(){
   var min=0;wk.days.forEach(function(d){min+=d.min;});
-  if(min===0){toast("Add some hours first");return;}
+  if(min===0 && weekCostsTotal()===0){toast("Add some hours or costs first");return;}
   openInvoice(wk);
 });
 
