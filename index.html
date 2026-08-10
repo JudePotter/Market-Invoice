@@ -463,9 +463,10 @@ var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"
 
 function fmtMoney(n){return (Math.round(n*100)/100).toFixed(2);}
 function fmtHM(min){var h=Math.floor(min/60),m=min%60;return (h?h+"h":"")+(m?(h?" ":"")+m+"m":(h?"":"0h"));}
-function isoToday(){var d=new Date();return d.toISOString().slice(0,10);}
-function mondayOf(d){var x=new Date(d);var day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);return x.toISOString().slice(0,10);}
-function addDays(iso,n){var d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+n);return d.toISOString().slice(0,10);}
+function toISODate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function isoToday(){return toISODate(new Date());}
+function mondayOf(iso){var x=new Date(iso+"T00:00:00");var day=(x.getDay()+6)%7;x.setDate(x.getDate()-day);return toISODate(x);}
+function addDays(iso,n){var d=new Date(iso+"T00:00:00");d.setDate(d.getDate()+n);return toISODate(d);}
 function prettyDate(iso){if(!iso)return"";var d=new Date(iso+"T00:00:00");return d.getDate()+" "+MON[d.getMonth()]+" "+d.getFullYear();}
 function dayNum(iso){var d=new Date(iso+"T00:00:00");return d.getDate();}
 
